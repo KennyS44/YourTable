@@ -163,6 +163,7 @@ export function emptyMove(kind = 'feat') {
     dc: 10,                                           // сложность спасброска цели
     conc: false,                                      // держится ли концентрацией
     bonus: { from: 'none', value: 0 },                // от характеристики или свой
+    bonusDmg: false,                                  // прибавлять бонус и к урону
     raw: '',                                          // текст из старой строки атаки
   };
 }
@@ -185,6 +186,7 @@ export function fixMove(f) {
   m.conc = !!m.conc;
   const b = m.bonus || {};
   m.bonus = { from: b.from || 'none', value: Number(b.value) || 0 };
+  m.bonusDmg = !!m.bonusDmg;
   return m;
 }
 
@@ -685,10 +687,22 @@ export function moveList(s, onEdit, ctx = {}) {
     diceLabel.append(el('span', 'fld-l', 'Кубы'), diceBox);
     b.append(diceLabel);
 
-    /* бонус: от характеристики или свой — прибавка к броску, не к костям */
+    /* бонус: от характеристики или свой — прибавка к броску; галочкой его
+       прибавляют и к урону (лечению), как модификатор к удару мечом */
     const ownI = num(m.bonus.value, (v) => { m.bonus.value = v; save(); }, -20, 20);
-    const showOwn = () => { ownI.hidden = m.bonus.from !== 'custom'; };
+    const toDmg = el('label', 'check move-conc');
+    const toDmgI = el('input');
+    toDmgI.type = 'checkbox';
+    toDmgI.checked = m.bonusDmg;
+    if (ro) toDmgI.disabled = true;
+    else toDmgI.addEventListener('change', () => { m.bonusDmg = toDmgI.checked; save(); });
+    toDmg.append(toDmgI, el('span', '', 'Добавлять модификатор к урону'));
+    const showOwn = () => {
+      ownI.hidden = m.bonus.from !== 'custom';
+      toDmg.hidden = m.bonus.from === 'none';
+    };
     b.append(fld('Бонус', sel(BONUS_FROM, m.bonus.from, (v) => { m.bonus.from = v; showOwn(); save(); }), ownI));
+    b.append(toDmg);
     showOwn();
 
     /* концентрация: пока держишь это, второе концентрационное не удержать */

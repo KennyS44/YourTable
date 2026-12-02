@@ -365,7 +365,7 @@ function onRemoteAction(a) {
     const u = a.msg.use;
     const r = u.attack
       ? { sides: 20, mod: 0, dice: u.attack.dice, total: u.attack.total, formula: u.attack.formula }
-      : (u.dmg && { sides: u.dmg.parts[0].d, mod: 0, dice: u.dmg.parts.flatMap((p) => p.dice), total: u.dmg.total, formula: '' });
+      : (u.dmg && { sides: u.dmg.parts[0].d, mod: u.dmg.mod || 0, dice: u.dmg.parts.flatMap((p) => p.dice), total: u.dmg.total, formula: '' });
     if (r) showRoll($('#dice-stage'), r, `${a.msg.name}: ${u.name}`);
   }
 }

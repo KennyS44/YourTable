@@ -41,6 +41,18 @@ function rollMoveDice(m) {
 }
 
 /**
+ * Модификатор к урону (галочка в приёме): садится на первый кусок костей,
+ * чтобы стойкость к его виду урона резала и прибавку. Кладём после удвоения
+ * за крит — по правилам вдвое идут только кости.
+ */
+function addDmgMod(dmg, m, ch) {
+  const add = m.bonusDmg ? moveBonus(m, ch) : 0;
+  if (!dmg || !add) return dmg;
+  const parts = dmg.parts.map((p, i) => (i ? p : { ...p, sum: Math.max(0, p.sum + add) }));
+  return { ...dmg, parts, mod: add, total: parts.reduce((a, p) => a + p.sum, 0) };
+}
+
+/**
  * Меню у кнопки: как кидать этот приём. Спрашиваем только там, где есть свой
  * бросок д20 — у приёмов со спасброском кидает цель, и выбирать нечего.
  */
@@ -126,11 +138,11 @@ function resolveMove(m, ch, targets, adv = null, byName = null) {
     };
     use.targets = [tokenName(t)];
     задетые = hit ? [t] : [];
-    if (hit) use.dmg = critDouble(rollMoveDice(m), crit);
+    if (hit) use.dmg = addDmgMod(critDouble(rollMoveDice(m), crit), m, ch);
     headline = r;
   } else if (m.guard === 'save') {
     use.save = { abil: abilLabel(m.guardAbil), dc: m.dc, onSave: m.onSave };
-    use.dmg = rollMoveDice(m);
+    use.dmg = addDmgMod(rollMoveDice(m), m, ch);
     // за каждую цель кидаем сами: прибавка к спасброску записана у существа
     спасброски = targets.map((t) => {
       const прибавка = Number((t.saves || {})[m.guardAbil]) || 0;
@@ -140,8 +152,8 @@ function resolveMove(m, ch, targets, adv = null, byName = null) {
     });
     use.saves = спасброски;
   } else {
-    use.dmg = rollMoveDice(m);
-    headline = use.dmg && { sides: use.dmg.parts[0].d, mod: 0, dice: use.dmg.parts.flatMap((p) => p.dice), total: use.dmg.total, formula: dmgFormula(use.dmg) };
+    use.dmg = addDmgMod(rollMoveDice(m), m, ch);
+    headline = use.dmg && { sides: use.dmg.parts[0].d, mod: use.dmg.mod || 0, dice: use.dmg.parts.flatMap((p) => p.dice), total: use.dmg.total, formula: dmgFormula(use.dmg) };
   }
 
   if (use.dmg) use.landed = applyToHp(задетые, use.dmg, m.effect, спасброски, m.onSave);

@@ -88,7 +88,8 @@ function useBody(u) {
   }
   if (u.dmg) {
     const куски = u.dmg.parts
-      .map((p) => `${p.n}д${p.d}${p.type ? ' ' + esc(p.type) : ''}<span class="use-dim"> [${p.dice.join(', ')}]</span>`)
+      .map((p, i) => `${p.n}д${p.d}${p.type ? ' ' + esc(p.type) : ''}<span class="use-dim"> [${p.dice.join(', ')}]</span>`
+        + (!i && u.dmg.mod ? ` ${u.dmg.mod > 0 ? '+' : '−'} ${Math.abs(u.dmg.mod)}` : ''))
       .join(' + ');
     строки.push(`${куски} → <span class="total">${u.dmg.total}</span>`
       + (u.dmg.crit ? '<span class="use-dim"> (уже вдвое)</span>' : ''));
